@@ -1,30 +1,20 @@
-# Terraform & Docker: Secure Web Application (Option 1)
+# CI/CD Pipeline Integration: Terraform & Docker
 
 ## Overview
-This project uses Terraform and the Docker provider to deploy a two-container web application consisting of an **Nginx** reverse proxy and a private **Flask** backend connected via a custom Docker bridge network (`secure-web-net`).
+This project integrates **GitHub Actions**, **Terraform**, and **Docker** into an automated CI/CD pipeline. On every push to `main` (or manual trigger via `workflow_dispatch`), GitHub Actions builds a private **Flask** backend container and an **Nginx** reverse proxy container connected via a custom Docker bridge network (`secure-web-net`), deploys them with Terraform, verifies live HTTP endpoints, checks idempotency, and cleans up.
 
-- **Flask (`flask-app`)**: Exposes `/` and `/health` on internal port `5000` (not published to the host).
-- **Nginx (`nginx-proxy`)**: Bind-mounts `nginx/default.conf`, exposes `127.0.0.1:8080`, and forwards requests to `http://flask-app:5000` by container name.
+## Automated CI/CD Workflow (`.github/workflows/ci-cd.yml`)
+1. Checks out the repository and installs Terraform on the `ubuntu-latest` runner.
+2. Runs `terraform init`, `terraform validate`, and `terraform apply -auto-approve`.
+3. Verifies running containers (`docker ps`) and tests `http://localhost:8080/` and `http://localhost:8080/health` with `curl`.
+4. Confirms idempotency with `terraform plan -detailed-exitcode` and destroys resources with `terraform destroy -auto-approve`.
 
-## Deploy
+## Local Deploy & Test
 ```bash
 terraform init
-terraform fmt
-terraform validate
-terraform plan
 terraform apply
-```
-
-## Verify
-```bash
 docker ps
-docker network inspect secure-web-net
 curl http://localhost:8080/
 curl http://localhost:8080/health
-terraform plan
-```
-
-## Destroy
-```bash
 terraform destroy
 ```
