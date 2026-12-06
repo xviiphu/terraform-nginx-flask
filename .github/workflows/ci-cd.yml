@@ -1,0 +1,42 @@
+name: CI/CD Pipeline - Terraform & Docker
+
+on:
+  push:
+    branches: [ "main" ]
+  workflow_dispatch:
+
+jobs:
+  build-deploy-verify:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v7
+
+      - name: Set up Terraform
+        uses: hashicorp/setup-terraform@v4
+
+      - name: Initialize and validate Terraform
+        run: |
+          terraform init
+          terraform validate
+
+      - name: Deploy infrastructure with Terraform
+        run: terraform apply -auto-approve
+
+      - name: Verify running containers and endpoints
+        run: |
+          sleep 3
+          docker ps
+          docker network inspect secure-web-net
+          curl -f http://localhost:8080/
+          echo ""
+          curl -f http://localhost:8080/health
+          echo ""
+
+      - name: Verify idempotency (second terraform plan)
+        run: terraform plan -detailed-exitcode
+
+      - name: Clean up infrastructure
+        if: always()
+        run: terraform destroy -auto-approve
