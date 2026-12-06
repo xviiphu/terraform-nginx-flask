@@ -1,0 +1,7 @@
+.terraform/
+*.tfstate*
+*.tfvars
+*.tfplan
+tfplan
+destroyplan
+__pycache__/
